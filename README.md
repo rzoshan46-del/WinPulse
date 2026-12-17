@@ -1,6 +1,8 @@
-# WinPulse — Windows Resource Monitor (Browser Dashboard)
+# WinPulse — Automatic OS Resource Monitoring Dashboard for Windows
 
-A dark Windows instrument-panel dashboard built purely with **HTML, CSS, and vanilla JavaScript**. It requires **no backend, no package installs, no build tools, and no external libraries**.
+A responsive browser dashboard that brings CPU, memory, disk, network, process, and system information together through resource cards, charts, and alert indicators.
+
+The current frontend demo uses clearly labeled simulated telemetry. Real Windows readings require a future local collector, such as a Flask API backed by psutil.
 
 > **Important Transparency Note**
 > Web browsers run inside a security sandbox and **cannot** read real Windows CPU, memory, disk, network, or process metrics directly. WinPulse starts in **Simulated demo data** mode (with an option to connect to `/api/metrics`, or `?live=1` to auto-probe on load) and clearly labels all preview cards, charts, and tables as **"Simulated demo data."**
