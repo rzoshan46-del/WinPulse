@@ -85,3 +85,7 @@ Then open `http://localhost:8080` in your browser.
 ```
 
 3. Click **Connect /api/metrics** in the banner, sidebar, or System view at any time to retry connecting.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for the full terms.
