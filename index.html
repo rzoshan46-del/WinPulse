@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>WinPulse — Windows Resource Monitor (Simulated Demo)</title>
+  <link rel="stylesheet" href="static/css/styles.css">
+  <script defer src="static/js/simulator.js"></script>
+  <script defer src="static/js/charts.js"></script>
+  <script defer src="static/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main dashboard</a>
+
+  <div class="app-shell">
+    <!-- Mobile backdrop for slide-over navigation -->
+    <div id="nav-backdrop" class="nav-backdrop" hidden></div>
+
+    <!-- Left Instrument Navigation Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 17v4"></path>
+            <path d="M5 11h3l2-4 3 6 2-3h4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">WinPulse</span>
+          <span class="brand-subtitle">Windows Monitor</span>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav-list" aria-label="Dashboard views">
+        <button class="nav-item is-active" type="button" data-nav="overview" aria-current="page">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="1.5"></rect>
+            <rect x="13" y="3" width="8" height="5" rx="1.5"></rect>
+            <rect x="13" y="10" width="8" height="11" rx="1.5"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="1.5"></rect>
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button class="nav-item" type="button" data-nav="performance">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 12h4l3-7 4 14 3-7h4"></path>
+          </svg>
+          <span>Performance</span>
+        </button>
+
+        <button class="nav-item" type="button" data-nav="processes">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+          </svg>
+          <span>Processes</span>
+          <span id="nav-proc-count" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-nav="network">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <circle cx="12" cy="20" r="1"></circle>
+          </svg>
+          <span>Network</span>
+        </button>
+
+        <button class="nav-item" type="button" data-nav="system">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+          <span>System</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-alerts-box">
+          <div class="sidebar-box-head">
+            <span>Threshold Alerts</span>
+            <span id="sidebar-alert-pill" class="status-pill status-ok">0 active</span>
+          </div>
+          <p id="sidebar-alert-summary" class="sidebar-box-note">All simulated metrics within limits.</p>
+        </div>
+
+        <div class="sidebar-source-box">
+          <div class="sidebar-box-head">
+            <span>Telemetry Source</span>
+            <span id="sidebar-source-dot" class="led led-amber" aria-hidden="true"></span>
+          </div>
+          <p id="sidebar-source-label" class="sidebar-source-text">Simulated demo data</p>
+          <button id="sidebar-connect-btn" class="btn btn-secondary btn-sm btn-full" type="button">
+            Try /api/metrics
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Top Control & Status Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18"></path>
+            </svg>
+          </button>
+          <div>
+            <h1 id="view-title" class="view-title">Overview</h1>
+            <div class="view-meta">
+              <span id="source-mode-badge" class="demo-badge">Simulated demo data</span>
+              <span class="meta-separator" aria-hidden="true">/</span>
+              <span id="last-updated" class="mono-text">Updated --:--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-controls" role="toolbar" aria-label="Telemetry controls">
+          <div class="interval-group">
+            <label for="interval-select" class="sr-only">Sampling interval</label>
+            <select id="interval-select" class="control-select" aria-label="Sampling interval">
+              <option value="1000" selected>1s rate</option>
+              <option value="2000">2s rate</option>
+              <option value="5000">5s rate</option>
+            </select>
+          </div>
+
+          <button id="pause-resume-btn" class="btn btn-secondary" type="button" aria-pressed="false">
+            <span class="led led-live" id="stream-led" aria-hidden="true"></span>
+            <span id="pause-resume-label">Pause</span>
+          </button>
+
+          <button id="refresh-btn" class="btn btn-secondary" type="button" title="Sample telemetry immediately (R)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <path d="M21 3v6h-6"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+
+          <button id="export-btn" class="btn btn-secondary" type="button" title="Download current telemetry snapshot as JSON">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export JSON</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Agent Connection / Simulation Transparency Notice -->
+      <section id="agent-banner" class="agent-banner" aria-label="Data source status">
+        <div class="agent-banner-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="agent-banner-body">
+          <p id="agent-banner-title" class="agent-banner-title">
+            Simulated demo data — no local agent at <code>/api/metrics</code>
+          </p>
+          <p id="agent-banner-detail" class="agent-banner-detail">
+            Browsers cannot read Windows counters directly. Connect a local Windows agent to stream live telemetry.
+          </p>
+        </div>
+        <div class="agent-banner-actions">
+          <button id="banner-retry-btn" class="btn btn-secondary btn-sm" type="button">Connect /api/metrics</button>
+          <button id="banner-system-btn" class="btn btn-ghost btn-sm" type="button">Agent setup</button>
+        </div>
+      </section>
+
+      <!-- Live Screen-Reader Status Region -->
+      <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Main Views Container -->
+      <main id="main-content" class="main-content" tabindex="-1">
+
+        <!-- ================= VIEW 1: OVERVIEW ================= -->
+        <section id="view-overview" class="dashboard-view is-active" data-view="overview" aria-labelledby="view-title">
+          <!-- Primary Resource Cards -->
+          <div class="kpi-grid" aria-label="Primary resource telemetry cards">
+            <!-- CPU Card -->
+            <article class="panel kpi-card" id="card-cpu">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="kpi-dot dot-cpu" aria-hidden="true"></span>
+                  <h2 class="panel-title">CPU</h2>
+                </div>
+                <span class="source-tag" data-source-chip>Simulated demo</span>
+              </div>
+              <div class="kpi-main">
+                <div class="kpi-value-row">
+                  <span id="kpi-cpu-val" class="kpi-value mono-text">--%</span>
+                  <span id="kpi-cpu-status" class="status-pill status-ok">Normal</span>
+                </div>
+                <p id="kpi-cpu-sub" class="kpi-sub mono-text">-- GHz · -- threads</p>
+              </div>
+              <div class="sparkline-wrap">
+                <canvas id="spark-cpu" class="sparkline-canvas" aria-label="CPU utilization sparkline (Simulated demo data)"></canvas>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-cpu-base">Base 3.80 GHz</span>
+                <span id="kpi-cpu-peak" class="mono-text">Peak --%</span>
+              </div>
+            </article>
+
+            <!-- Memory Card -->
+            <article class="panel kpi-card" id="card-ram">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="kpi-dot dot-ram" aria-hidden="true"></span>
+                  <h2 class="panel-title">Memory</h2>
+                </div>
+                <span class="source-tag" data-source-chip>Simulated demo</span>
+              </div>
+              <div class="kpi-main">
+                <div class="kpi-value-row">
+                  <span id="kpi-ram-val" class="kpi-value mono-text">--%</span>
+                  <span id="kpi-ram-status" class="status-pill status-ok">Normal</span>
+                </div>
+                <p id="kpi-ram-sub" class="kpi-sub mono-text">-- / 32.0 GB</p>
+              </div>
+              <div class="sparkline-wrap">
+                <canvas id="spark-ram" class="sparkline-canvas" aria-label="Memory utilization sparkline (Simulated demo data)"></canvas>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-ram-cached" class="mono-text">Cached -- GB</span>
+                <span id="kpi-ram-commit" class="mono-text">Commit -- GB</span>
+              </div>
+            </article>
+
+            <!-- Disk Card -->
+            <article class="panel kpi-card" id="card-disk">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="kpi-dot dot-disk" aria-hidden="true"></span>
+                  <h2 class="panel-title">Disk (C:)</h2>
+                </div>
+                <span class="source-tag" data-source-chip>Simulated demo</span>
+              </div>
+              <div class="kpi-main">
+                <div class="kpi-value-row">
+                  <span id="kpi-disk-val" class="kpi-value mono-text">--%</span>
+                  <span id="kpi-disk-status" class="status-pill status-ok">Normal</span>
+                </div>
+                <p id="kpi-disk-sub" class="kpi-sub mono-text">R -- · W -- MB/s</p>
+              </div>
+              <div class="sparkline-wrap">
+                <canvas id="spark-disk" class="sparkline-canvas" aria-label="Disk active time sparkline (Simulated demo data)"></canvas>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-disk-model">NVMe SSD 1 TB</span>
+                <span id="kpi-disk-latency" class="mono-text">Lat -- ms</span>
+              </div>
+            </article>
+
+            <!-- Network Card -->
+            <article class="panel kpi-card" id="card-net">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="kpi-dot dot-net" aria-hidden="true"></span>
+                  <h2 class="panel-title">Network</h2>
+                </div>
+                <span class="source-tag" data-source-chip>Simulated demo</span>
+              </div>
+              <div class="kpi-main">
+                <div class="kpi-value-row">
+                  <span id="kpi-net-val" class="kpi-value mono-text">-- Mbps</span>
+                  <span id="kpi-net-status" class="status-pill status-ok">Normal</span>
+                </div>
+                <p id="kpi-net-sub" class="kpi-sub mono-text">Down -- · Up --</p>
+              </div>
+              <div class="sparkline-wrap">
+                <canvas id="spark-net" class="sparkline-canvas" aria-label="Network throughput sparkline (Simulated demo data)"></canvas>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-net-link">2.5GbE Link</span>
+                <span id="kpi-net-ping" class="mono-text">Ping -- ms</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Primary Charts Row -->
+          <div class="grid-2col">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">CPU &amp; Memory (%)</h2>
+                  <p class="panel-subtitle">Last 60 samples · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <div class="chart-legend" aria-label="Chart series">
+                  <span class="legend-item"><span class="legend-swatch swatch-cpu"></span>CPU</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-ram"></span>RAM</span>
+                </div>
+              </div>
+              <div class="chart-canvas-box">
+                <canvas id="chart-overview-compute" class="telemetry-canvas" aria-label="Line chart of CPU and Memory utilization over time (Simulated demo data)"></canvas>
+              </div>
+            </article>
+
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Disk &amp; Network Throughput</h2>
+                  <p class="panel-subtitle">Last 60 samples · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <div class="chart-legend" aria-label="Chart series">
+                  <span class="legend-item"><span class="legend-swatch swatch-disk"></span>Disk MB/s</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-net"></span>Net Mbps</span>
+                </div>
+              </div>
+              <div class="chart-canvas-box">
+                <canvas id="chart-overview-io" class="telemetry-canvas" aria-label="Line chart of Disk and Network throughput over time (Simulated demo data)"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Alerts + Top Processes Row -->
+          <div class="grid-2col-weighted">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Threshold Alerts</h2>
+                  <p class="panel-subtitle">Warning &amp; critical triggers · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <div class="inline-actions">
+                  <button id="simulate-spike-btn" class="btn btn-secondary btn-sm" type="button">Trigger spike</button>
+                  <button id="clear-alerts-btn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+                </div>
+              </div>
+              <div id="overview-alerts-list" class="alerts-list" aria-live="polite">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Top Processes</h2>
+                  <p class="panel-subtitle">By CPU usage · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <button id="goto-processes-btn" class="btn btn-ghost btn-sm" type="button">View all</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Process</th>
+                      <th scope="col" class="num">PID</th>
+                      <th scope="col" class="num">CPU %</th>
+                      <th scope="col" class="num">RAM</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overview-top-processes">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: PERFORMANCE ================= -->
+        <section id="view-performance" class="dashboard-view" data-view="performance" hidden aria-labelledby="view-title">
+          <div class="grid-2col">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">CPU Execution Breakdown</h2>
+                  <p class="panel-subtitle">Total vs Kernel (Privileged) Time · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch swatch-cpu"></span>Total %</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-crit"></span>Kernel %</span>
+                </div>
+              </div>
+              <div class="chart-canvas-box">
+                <canvas id="chart-perf-cpu" class="telemetry-canvas" aria-label="CPU total and kernel time chart (Simulated demo data)"></canvas>
+              </div>
+              <div class="stat-strip">
+                <div class="stat-cell">
+                  <span class="stat-label">User Time</span>
+                  <span id="perf-cpu-user" class="stat-val mono-text">--%</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-label">Kernel Time</span>
+                  <span id="perf-cpu-kernel" class="stat-val mono-text">--%</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-label">Context Switches</span>
+                  <span id="perf-cpu-ctx" class="stat-val mono-text">--/s</span>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-label">Handles</span>
+                  <span id="perf-cpu-handles" class="stat-val mono-text">--</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 id="perf-cores-title" class="panel-title">Logical Processors (16 Threads)</h2>
+                  <p class="panel-subtitle">Per-core load · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+              </div>
+              <div id="core-grid" class="core-grid" aria-label="Logical processor utilization meters">
+                <!-- 16 cores rendered by JS -->
+              </div>
+            </article>
+          </div>
+
+          <div class="grid-2col">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Memory Composition</h2>
+                  <p id="perf-mem-subtitle" class="panel-subtitle">32.0 GB DDR5-5600 · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+              </div>
+              <div class="mem-bar-track" role="img" aria-label="Memory allocation composition bar (Simulated demo data)">
+                <div id="mem-seg-inuse" class="mem-seg seg-inuse" style="width: 45%"></div>
+                <div id="mem-seg-modified" class="mem-seg seg-modified" style="width: 5%"></div>
+                <div id="mem-seg-standby" class="mem-seg seg-standby" style="width: 22%"></div>
+                <div id="mem-seg-free" class="mem-seg seg-free" style="width: 28%"></div>
+              </div>
+              <div class="mem-legend-grid">
+                <div class="mem-legend-card">
+                  <span class="legend-swatch seg-inuse"></span>
+                  <div>
+                    <div class="stat-label">In Use (Private)</div>
+                    <div id="perf-mem-inuse" class="stat-val mono-text">-- GB</div>
+                  </div>
+                </div>
+                <div class="mem-legend-card">
+                  <span class="legend-swatch seg-modified"></span>
+                  <div>
+                    <div class="stat-label">Modified</div>
+                    <div id="perf-mem-modified" class="stat-val mono-text">-- GB</div>
+                  </div>
+                </div>
+                <div class="mem-legend-card">
+                  <span class="legend-swatch seg-standby"></span>
+                  <div>
+                    <div class="stat-label">Standby (Cached)</div>
+                    <div id="perf-mem-standby" class="stat-val mono-text">-- GB</div>
+                  </div>
+                </div>
+                <div class="mem-legend-card">
+                  <span class="legend-swatch seg-free"></span>
+                  <div>
+                    <div class="stat-label">Free</div>
+                    <div id="perf-mem-free" class="stat-val mono-text">-- GB</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Storage Volumes</h2>
+                  <p class="panel-subtitle">NTFS drives · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+              </div>
+              <div id="volumes-list" class="volumes-list">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 3: PROCESSES ================= -->
+        <section id="view-processes" class="dashboard-view" data-view="processes" hidden aria-labelledby="view-title">
+          <article class="panel">
+            <div class="panel-header proc-toolbar-header">
+              <div>
+                <h2 class="panel-title">Processes</h2>
+                <p class="panel-subtitle">Select column header to sort · <span data-source-inline>Simulated demo data</span></p>
+              </div>
+            </div>
+
+            <div class="proc-filters">
+              <div class="search-field">
+                <label for="proc-search" class="sr-only">Search processes by name, PID, or publisher</label>
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input id="proc-search" class="text-input" type="search" placeholder="Filter by process name, PID, or publisher...">
+              </div>
+
+              <div class="filter-controls">
+                <label for="proc-category-filter" class="sr-only">Filter by category</label>
+                <select id="proc-category-filter" class="control-select">
+                  <option value="all">All categories</option>
+                  <option value="Apps">Apps</option>
+                  <option value="Background">Background</option>
+                  <option value="System">Windows System</option>
+                </select>
+
+                <label for="proc-status-filter" class="sr-only">Filter by status</label>
+                <select id="proc-status-filter" class="control-select">
+                  <option value="all">All statuses</option>
+                  <option value="Running">Running</option>
+                  <option value="High Load">High Load</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap proc-table-wrap">
+              <table class="data-table" id="process-table">
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="name">Process <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="pid">PID <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="category">Category <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="status">Status <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="descending">
+                      <button class="sort-btn" type="button" data-sort="cpu">CPU % <span class="sort-ind" aria-hidden="true">↓</span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="memoryMb">Memory <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="diskMb">Disk <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="netMbps">Network <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="num" aria-sort="none">
+                      <button class="sort-btn" type="button" data-sort="threads">Threads <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="process-table-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <span id="proc-showing-count" class="panel-subtitle">Showing 0 processes</span>
+              <span class="panel-subtitle">Select a row to inspect simulated details</span>
+            </div>
+          </article>
+
+          <!-- Process Detail Inspector -->
+          <article id="proc-inspector" class="panel proc-inspector" hidden>
+            <div class="panel-header">
+              <div>
+                <h2 id="insp-name" class="panel-title">Process Inspector</h2>
+                <p id="insp-path" class="panel-subtitle mono-text">C:\Windows\System32\...</p>
+              </div>
+              <div class="inline-actions">
+                <button id="insp-toggle-state-btn" class="btn btn-secondary btn-sm" type="button">Toggle Suspend (Demo)</button>
+                <button id="insp-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
+              </div>
+            </div>
+            <div class="stat-strip">
+              <div class="stat-cell"><span class="stat-label">PID</span><span id="insp-pid" class="stat-val mono-text">--</span></div>
+              <div class="stat-cell"><span class="stat-label">Publisher</span><span id="insp-pub" class="stat-val">--</span></div>
+              <div class="stat-cell"><span class="stat-label">Priority</span><span id="insp-priority" class="stat-val">Normal</span></div>
+              <div class="stat-cell"><span class="stat-label">Handles</span><span id="insp-handles" class="stat-val mono-text">--</span></div>
+              <div class="stat-cell"><span class="stat-label">Uptime</span><span id="insp-uptime" class="stat-val mono-text">--</span></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================= VIEW 4: NETWORK ================= -->
+        <section id="view-network" class="dashboard-view" data-view="network" hidden aria-labelledby="view-title">
+          <div class="grid-2col">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Network Throughput (Mbps)</h2>
+                  <p class="panel-subtitle">Receive &amp; Transmit rates · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch swatch-ram"></span>Download (RX)</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-net"></span>Upload (TX)</span>
+                </div>
+              </div>
+              <div class="chart-canvas-box">
+                <canvas id="chart-net-throughput" class="telemetry-canvas" aria-label="Network download and upload chart (Simulated demo data)"></canvas>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Network Interfaces</h2>
+                  <p class="panel-subtitle">Link status · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+              </div>
+              <div id="network-adapters-list" class="adapters-list">
+                <!-- Populated by JS -->
+              </div>
+            </article>
+          </div>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Active TCP/UDP Sockets</h2>
+                <p class="panel-subtitle">Open endpoints · <span data-source-inline>Simulated demo data</span></p>
+              </div>
+              <div class="inline-actions">
+                <label for="socket-state-filter" class="sr-only">Filter sockets by state</label>
+                <select id="socket-state-filter" class="control-select">
+                  <option value="all">All states</option>
+                  <option value="ESTABLISHED">ESTABLISHED</option>
+                  <option value="LISTENING">LISTENING</option>
+                  <option value="TIME_WAIT">TIME_WAIT</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Protocol</th>
+                    <th scope="col">Process</th>
+                    <th scope="col">Local Address</th>
+                    <th scope="col">Remote Endpoint</th>
+                    <th scope="col">State</th>
+                    <th scope="col" class="num">Throughput</th>
+                  </tr>
+                </thead>
+                <tbody id="sockets-table-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================= VIEW 5: SYSTEM ================= -->
+        <section id="view-system" class="dashboard-view" data-view="system" hidden aria-labelledby="view-title">
+          <!-- Agent Connection & Explanation Panel -->
+          <article class="panel agent-panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Local Windows Telemetry Agent (<code>/api/metrics</code>)</h2>
+                <p class="panel-subtitle">Connection diagnostics &amp; browser security boundary</p>
+              </div>
+              <span id="sys-agent-pill" class="status-pill status-warn">Agent Offline (Demo Mode)</span>
+            </div>
+
+            <div class="agent-grid">
+              <div class="agent-status-card">
+                <p id="sys-agent-message" class="agent-explain">
+                  No local Windows agent responded at <code>/api/metrics</code>. Standard web browsers run inside a sandbox and cannot query Windows Performance Counters, WMI, or Task Manager APIs directly. Until a local agent runs on your machine and serves <code>/api/metrics</code>, all gauges, charts, and process rows remain <strong>Simulated demo data</strong>.
+                </p>
+                <div class="agent-diag-row mono-text">
+                  <span>Endpoint: <code>/api/metrics</code></span>
+                  <span id="sys-probe-status">Last check: not connected</span>
+                </div>
+                <div class="inline-actions">
+                  <button id="sys-connect-btn" class="btn btn-primary" type="button">Connect to /api/metrics</button>
+                  <button id="sys-sim-btn" class="btn btn-secondary" type="button">Use Simulated Demo Data</button>
+                </div>
+              </div>
+
+              <div class="agent-schema-card">
+                <h3 class="schema-heading">Expected <code>/api/metrics</code> JSON Contract</h3>
+                <pre class="schema-pre"><code>{
+  "source": "windows-agent",
+  "timestamp": "2026-12-17T08:30:00Z",
+  "cpu": { "totalPct": 24.5, "kernelPct": 6.1, "ghz": 4.12, "cores": [18, 32, ...] },
+  "memory": { "totalGb": 32, "usedGb": 16.8, "cachedGb": 6.4, "commitGb": 19.2 },
+  "disk": { "activePct": 4.2, "readMb": 42.1, "writeMb": 18.4, "latencyMs": 0.8 },
+  "network": { "rxMbps": 124.5, "txMbps": 18.2, "latencyMs": 14 },
+  "processes": [ { "pid": 4120, "name": "Code.exe", "cpu": 4.2, "memoryMb": 812 } ]
+}</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <div class="grid-2col">
+            <!-- Threshold Settings -->
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Alert Thresholds</h2>
+                  <p class="panel-subtitle">Triggers warning &amp; critical alerts across all views</p>
+                </div>
+                <button id="reset-thresholds-btn" class="btn btn-ghost btn-sm" type="button">Reset Defaults</button>
+              </div>
+              <form id="threshold-form" class="threshold-form">
+                <div class="threshold-row">
+                  <label for="thr-cpu-warn">CPU Warning / Critical (%)</label>
+                  <div class="threshold-inputs">
+                    <input id="thr-cpu-warn" type="number" min="10" max="95" value="75" aria-label="CPU warning threshold percent">
+                    <input id="thr-cpu-crit" type="number" min="20" max="100" value="90" aria-label="CPU critical threshold percent">
+                  </div>
+                </div>
+                <div class="threshold-row">
+                  <label for="thr-ram-warn">Memory Warning / Critical (%)</label>
+                  <div class="threshold-inputs">
+                    <input id="thr-ram-warn" type="number" min="10" max="95" value="75" aria-label="Memory warning threshold percent">
+                    <input id="thr-ram-crit" type="number" min="20" max="100" value="90" aria-label="Memory critical threshold percent">
+                  </div>
+                </div>
+                <div class="threshold-row">
+                  <label for="thr-disk-warn">Disk Active Warning / Critical (%)</label>
+                  <div class="threshold-inputs">
+                    <input id="thr-disk-warn" type="number" min="10" max="95" value="70" aria-label="Disk warning threshold percent">
+                    <input id="thr-disk-crit" type="number" min="20" max="100" value="88" aria-label="Disk critical threshold percent">
+                  </div>
+                </div>
+                <div class="threshold-row">
+                  <label for="thr-net-warn">Network Latency Warn / Crit (ms)</label>
+                  <div class="threshold-inputs">
+                    <input id="thr-net-warn" type="number" min="5" max="500" value="45" aria-label="Network latency warning threshold ms">
+                    <input id="thr-net-crit" type="number" min="10" max="1000" value="90" aria-label="Network latency critical threshold ms">
+                  </div>
+                </div>
+              </form>
+            </article>
+
+            <!-- Simulated Hardware & OS Inventory -->
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">System Profile</h2>
+                  <p class="panel-subtitle">Windows host details · <span data-source-inline>Simulated demo data</span></p>
+                </div>
+              </div>
+              <dl id="system-specs-list" class="specs-list">
+                <!-- Populated by JS -->
+              </dl>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>
